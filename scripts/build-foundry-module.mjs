@@ -14,9 +14,11 @@
 
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { copyFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
 import {
+  FACING_BAR_PATH,
+  FACING_BAR_SOURCE,
   FOUNDRY_BASE_URL,
   FOUNDRY_COMPATIBILITY,
   MODULE_ID,
@@ -47,6 +49,9 @@ const sourceDir = join(moduleDir, "packs-source", PACK_NAME);
 rmSync(moduleDir, { recursive: true, force: true });
 mkdirSync(sourceDir, { recursive: true });
 
+const facingBarTarget = join(moduleDir, FACING_BAR_PATH);
+mkdirSync(dirname(facingBarTarget), { recursive: true });
+copyFileSync(FACING_BAR_SOURCE, facingBarTarget);
 writeFileSync(join(moduleDir, "module.json"), `${JSON.stringify(module_.manifest, null, 2)}\n`, "utf8");
 for (const actor of module_.actors) {
   writeFileSync(join(sourceDir, `${actor._id}.json`), `${JSON.stringify(actor, null, 2)}\n`, "utf8");

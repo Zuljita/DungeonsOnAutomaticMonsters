@@ -35,6 +35,10 @@ export const PACK_NAME = "doa-monsters";
 // template.json, not on anyone having opened a sheet.
 export const FOUNDRY_COMPATIBILITY = { minimum: "13", verified: "13" };
 export const FOUNDRY_BASE_URL = "https://assets.dungeonsonautomatic.com/monsters/enraged-eggplant/foundry";
+// Client script shipped in the module: the optional facing bar on hex tokens.
+// Source lives at FACING_BAR_SOURCE; the build copies it to FACING_BAR_PATH.
+export const FACING_BAR_PATH = "scripts/facing-bar.js";
+export const FACING_BAR_SOURCE = new URL("./foundry/facing-bar.js", import.meta.url);
 
 const ID_CHARSET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
 
@@ -298,6 +302,9 @@ export function foundryActor(monster, packageVersion) {
       [MODULE_ID]: {
         monsterId: monster.id,
         packageVersion,
+        // The facing bar script draws only on art whose renderer it was ported
+        // from; it reads this rather than guessing from the image.
+        hexStyle: monster.art?.hexToken?.derivationStyleId ?? null,
         gm: {
           offenseRating: monster.effectiveness?.offenseRating ?? null,
           protectionRating: monster.effectiveness?.protectionRating ?? null,
@@ -329,6 +336,7 @@ export function foundryModuleManifest(pkg) {
     version,
     compatibility: { ...FOUNDRY_COMPATIBILITY },
     authors: [{ name: "Dungeons on Automatic", url: "https://dungeonsonautomatic.com" }],
+    esmodules: [FACING_BAR_PATH],
     relationships: {
       systems: [{ id: SYSTEM_ID, type: "system", compatibility: {} }],
     },
@@ -411,6 +419,9 @@ export function validateFoundryModule(module, pkg) {
   if (manifest?.packs?.[0]?.system !== SYSTEM_ID) {
     errors.push(`module pack does not declare system ${SYSTEM_ID}`);
   }
+  if (!manifest?.esmodules?.includes(FACING_BAR_PATH)) {
+    errors.push(`module.json does not load ${FACING_BAR_PATH}`);
+  }
   assertHttpsUrl(manifest?.manifest, "module.json manifest URL", errors);
   assertHttpsUrl(manifest?.download, "module.json download URL", errors);
 
@@ -428,6 +439,9 @@ export function validateFoundryModule(module, pkg) {
     if (actor._key !== `!actors!${actor._id}`) errors.push(`${label}: _key does not match _id`);
     assertHttpsUrl(actor.img, `${label}: portrait img`, errors);
     assertHttpsUrl(actor.prototypeToken?.texture?.src, `${label}: token texture`, errors);
+    if (actor.flags?.[MODULE_ID]?.hexStyle !== (monster.art?.hexToken?.derivationStyleId ?? null)) {
+      errors.push(`${label}: hexStyle flag does not record the hex token's derivation style`);
+    }
     if (!(actor.prototypeToken?.width >= 1) || actor.prototypeToken.width !== tokenGridSize(monster.size)) {
       errors.push(`${label}: token footprint does not follow the stated hex footprint`);
     }

@@ -71,7 +71,8 @@ turns and mirrors with the token.
 - **Token HUD button** (grip-lines icon) overrides it for one token; the choice
   is stored as `flags.dungeons-on-automatic-monsters.facingBar` on the token.
 - It draws only on tokens whose actor carries this module's `monsterId` and
-  `hexStyle: "doa-flat-top-hex-v2"` flags and whose loaded texture is the
+  `hexStyle: "doa-flat-top-hex-v2"` flags (actors imported before that flag
+  existed count as that style) and whose loaded texture is the
   published 1254 px square. Swapped art gets no bar rather than a misplaced one.
   A token whose image fails to load (for example, art blocked by CORS) gets none
   either.

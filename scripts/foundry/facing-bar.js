@@ -64,7 +64,9 @@ export function backBar(size) {
 
 function isDoaHexToken(token) {
   const flags = token.actor?.flags?.[MODULE_ID];
-  if (!flags?.monsterId || flags.hexStyle !== STYLE_ID) return false;
+  // Actors imported before the hexStyle flag existed carry none; every hex
+  // token published up to then was doa-flat-top-hex-v2, so absence means that.
+  if (!flags?.monsterId || (flags.hexStyle ?? STYLE_ID) !== STYLE_ID) return false;
   const texture = token.mesh?.texture;
   return Boolean(texture?.valid && texture.width === TOKEN_SIZE && texture.height === TOKEN_SIZE);
 }

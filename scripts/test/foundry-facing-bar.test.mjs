@@ -85,6 +85,12 @@ test("draws the bar on a DOA hex token, following the mesh", () => {
   assert.deepEqual([graphics.sx, graphics.sy], [-0.24, 0.24], "mirroring must carry to the bar");
 });
 
+test("actors imported before the hexStyle flag still get the bar", () => {
+  const token = fakeToken({ style: null });
+  hooks.refreshToken(token);
+  assert.ok(token.children[0]?.visible);
+});
+
 test("world setting off hides it; a per-token flag overrides either way", () => {
   settings.set(`${MODULE_ID}.facingBar`, false);
   const plain = fakeToken();

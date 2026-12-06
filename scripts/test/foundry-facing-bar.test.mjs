@@ -72,7 +72,15 @@ test("geometry matches build-hex-token.py", () => {
   assert.equal(back.width, 25);
 });
 
+test("off by default: no bar until the world setting or a token asks", () => {
+  assert.equal(game.settings.get(MODULE_ID, "facingBar"), false);
+  const token = fakeToken();
+  hooks.refreshToken(token);
+  assert.equal(token.children.length, 0);
+});
+
 test("draws the bar on a DOA hex token, following the mesh", () => {
+  settings.set(`${MODULE_ID}.facingBar`, true);
   const token = fakeToken();
   hooks.refreshToken(token);
   const [graphics] = token.children;

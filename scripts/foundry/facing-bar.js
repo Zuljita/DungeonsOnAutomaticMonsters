@@ -4,9 +4,9 @@
 //
 // Shipped inside the compendium module (module.json "esmodules"). The published
 // hex tokens carry no facing mark, so the bar is drawn here instead: on the
-// token's back hexside, turning and mirroring with the token art. A world
-// setting turns it on or off for the table, and a Token HUD button overrides
-// that for a single token.
+// token's back hexside, turning and mirroring with the token art. It is off
+// unless asked for: a Token HUD button turns it on for a single token, and a
+// world setting turns it on for every DOA token.
 //
 // The geometry mirrors build-hex-token.py (style doa-flat-top-hex-v2) and the
 // site's assets/js/hex-facing.js, so the bar lands exactly where the site's
@@ -152,7 +152,10 @@ if (typeof globalThis.Hooks !== "undefined") {
       scope: "world",
       config: true,
       type: Boolean,
-      default: true,
+      // Off by default: most creatures read their facing from the art, and the
+      // bar is for the ones that don't (oozes, spheres). Per-token HUD button
+      // turns it on where it helps.
+      default: false,
       onChange: refreshAll,
     });
   });

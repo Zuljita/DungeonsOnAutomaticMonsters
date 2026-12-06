@@ -66,8 +66,9 @@ The module ships one client script, `scripts/facing-bar.js` (source:
 site burns into its optional hex-token download, on top of the token art, so it
 turns and mirrors with the token.
 
-- **World setting** "Facing bar on DOA hex tokens" (on by default) sets it for
-  the table.
+- **World setting** "Facing bar on DOA hex tokens" (off by default) turns it on
+  for every DOA token. Most creatures show their facing in the art, so the
+  usual route is the per-token button below.
 - **Token HUD button** (grip-lines icon) overrides it for one token; the choice
   is stored as `flags.dungeons-on-automatic-monsters.facingBar` on the token.
 - It draws only on tokens whose actor carries this module's `monsterId` and

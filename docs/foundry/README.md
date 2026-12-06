@@ -59,6 +59,25 @@ invariant without touching disk or the CLI; it is part of `npm test`.
   petrifying gaze has no to-hit number, so it becomes a note with its resolution
   intact rather than a weapon row implying a roll that does not exist.
 
+## Facing bar
+
+The module ships one client script, `scripts/facing-bar.js` (source:
+`scripts/foundry/facing-bar.js`). It draws the same red back-hexside bar the
+site burns into its optional hex-token download, on top of the token art, so it
+turns and mirrors with the token.
+
+- **World setting** "Facing bar on DOA hex tokens" (on by default) sets it for
+  the table.
+- **Token HUD button** (grip-lines icon) overrides it for one token; the choice
+  is stored as `flags.dungeons-on-automatic-monsters.facingBar` on the token.
+- It draws only on tokens whose actor carries this module's `monsterId` and
+  `hexStyle: "doa-flat-top-hex-v2"` flags and whose loaded texture is the
+  published 1254 px square. Swapped art gets no bar rather than a misplaced one.
+  A token whose image fails to load (for example, art blocked by CORS) gets none
+  either.
+- GURPS Token Shape and Movement shows facing on hover and selection; this bar
+  is always on. A table that prefers one or the other can switch this off.
+
 ## Release
 
 The publish workflow builds the module from the freshly promoted package,

@@ -57,7 +57,7 @@ function fakeToken({ style = bar.STYLE_ID, size = 1254, override, monsterId = "a
       texture: { valid: true, width: size, height: size },
     },
     getChildByName: name => children.find(child => child.name === name),
-    addChildAt: child => children.unshift(child),
+    addChild: child => children.push(child),
     children,
   };
 }

@@ -102,7 +102,9 @@ function updateBar(token) {
   }
   if (!graphics) {
     graphics = buildBar();
-    token.addChildAt(graphics, 0);
+    // On top of the token's own children: added at index 0 it was drawn but
+    // covered (verified live on Foundry 14.364).
+    token.addChild(graphics);
   }
   const mesh = token.mesh;
   graphics.visible = mesh.visible !== false;

@@ -8,10 +8,14 @@
 # the manifest ↔ R2 verifier so a missing or mismatched object is reported
 # before the publish workflow (which fails on it) ever runs.
 #
-# CORS matters because the site draws an optional facing bar on hex tokens and
-# offers the marked token as a download; building that file means reading the
-# PNG into a canvas, which a browser refuses cross-origin unless the bucket
-# says otherwise.
+# CORS matters because two readers draw these images onto a canvas, which a
+# browser refuses cross-origin unless the bucket says otherwise:
+#   - the site, which burns an optional facing bar into the hex token download;
+#   - every Foundry VTT world that installs the compendium module. Its actors
+#     hotlink portraits and tokens from this bucket, and Foundry renders tokens
+#     with WebGL. Worlds run on arbitrary origins (localhost:30000, a LAN IP,
+#     The Forge, self-hosted domains), so the policy allows any origin. The art
+#     is public and R2 egress is free, so a wildcard GET costs nothing.
 name: Sync CORS and verify art on R2
 
 on:

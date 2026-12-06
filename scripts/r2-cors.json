@@ -1,13 +1,9 @@
 {
   "rules": [
     {
-      "id": "site-canvas-reads",
+      "id": "public-canvas-reads",
       "allowed": {
-        "origins": [
-          "https://dungeonsonautomatic.com",
-          "https://www.dungeonsonautomatic.com",
-          "https://dungeonsonautomatic.pages.dev"
-        ],
+        "origins": ["*"],
         "methods": ["GET", "HEAD"],
         "headers": ["*"]
       },

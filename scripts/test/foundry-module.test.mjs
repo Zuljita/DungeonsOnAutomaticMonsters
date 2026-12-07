@@ -79,6 +79,9 @@ test("actors map the published art: portrait on the sheet, hex token on the toke
   const actor = foundryActor(monster, publishedPackage.manifest.version);
   assert.equal(actor.img, monster.art.portrait.url);
   assert.equal(actor.prototypeToken.texture.src, monster.art.hexToken.url);
+  // Foundry faces rotation 0 down; DOA art faces up, so the texture is turned.
+  assert.equal(actor.prototypeToken.texture.scaleX, -1);
+  assert.equal(actor.prototypeToken.texture.scaleY, -1);
   assert.equal(actor.prototypeToken.width, tokenGridSize(monster.size));
   assert.equal(actor.prototypeToken.width, actor.prototypeToken.height);
 });

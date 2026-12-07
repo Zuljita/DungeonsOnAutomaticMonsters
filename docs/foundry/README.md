@@ -59,6 +59,17 @@ invariant without touching disk or the CLI; it is part of `npm test`.
   petrifying gaze has no to-hit number, so it becomes a note with its resolution
   intact rather than a weapon row implying a roll that does not exist.
 
+## Token orientation
+
+DOA hex art faces the top of the image. Foundry treats a token at rotation 0 as
+facing down, so its facing indicator (and GURPS facing) pointed at the
+creature's back. Each prototype token sets `texture.scaleX` and
+`texture.scaleY` to -1. Mirroring both axes turns the art 180 degrees, because
+Foundry's texture data has no rotation field. Token Config shows both mirror
+boxes ticked; that is intended. Actors imported before 0.7.2 keep the old
+orientation until they are re-imported from the compendium, or until both
+mirror boxes are ticked by hand.
+
 ## Facing bar
 
 The module ships one client script, `scripts/facing-bar.js` (source:

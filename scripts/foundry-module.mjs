@@ -291,7 +291,12 @@ export function foundryActor(monster, packageVersion) {
       name: monster.name,
       // The hex token is the published asset already cropped for a flat-top
       // hex grid; the plain top-down token is its uncropped source.
-      texture: { src: monster.art?.hexToken?.url ?? "" },
+      //
+      // DOA art faces the top of the image; Foundry treats rotation 0 as
+      // facing the bottom, so its facing indicator pointed at the back. Both
+      // mirror flags together turn the art 180 degrees (TextureData has no
+      // rotation field), putting the front where Foundry expects it.
+      texture: { src: monster.art?.hexToken?.url ?? "", scaleX: -1, scaleY: -1 },
       width: gridSize,
       height: gridSize,
       disposition: -1,
@@ -439,6 +444,9 @@ export function validateFoundryModule(module, pkg) {
     if (actor._key !== `!actors!${actor._id}`) errors.push(`${label}: _key does not match _id`);
     assertHttpsUrl(actor.img, `${label}: portrait img`, errors);
     assertHttpsUrl(actor.prototypeToken?.texture?.src, `${label}: token texture`, errors);
+    if (actor.prototypeToken?.texture?.scaleX !== -1 || actor.prototypeToken?.texture?.scaleY !== -1) {
+      errors.push(`${label}: token texture is not turned to face Foundry's rotation 0 (down)`);
+    }
     if (actor.flags?.[MODULE_ID]?.hexStyle !== (monster.art?.hexToken?.derivationStyleId ?? null)) {
       errors.push(`${label}: hexStyle flag does not record the hex token's derivation style`);
     }

@@ -25,6 +25,10 @@ const opt = (name, fallback) => {
 const onlyPackage = opt("package", null);
 const CONCURRENCY = Number(opt("concurrency", "8"));
 const FORCE = args.includes("--force");
+// Cloudflare caches art for hours at its plain URL, so after a re-render that URL
+// can still serve the old bytes and fail the size check below. A query no earlier
+// request used goes past the cache to R2.
+const CACHE_BYPASS = `?pull=${Date.now()}`;
 
 async function fetchOne(asset) {
   const target = path.join(repoRoot, asset.assetPath);
@@ -32,7 +36,7 @@ async function fetchOne(asset) {
     const { size } = await stat(target);
     if (asset.bytes === null || size === asset.bytes) return "kept";
   }
-  const response = await fetch(publicUrlForKey(asset.key));
+  const response = await fetch(publicUrlForKey(asset.key) + CACHE_BYPASS);
   if (!response.ok) throw new Error(`${asset.key}: HTTP ${response.status}`);
   const buffer = Buffer.from(await response.arrayBuffer());
   if (asset.bytes !== null && buffer.length !== asset.bytes) {

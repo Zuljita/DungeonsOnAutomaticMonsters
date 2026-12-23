@@ -93,7 +93,7 @@ export function validateImageManifest({
       if (!STATUS_VALUES.has(asset.status)) errors.push(`${assetPath}.status must be pending or generated`);
       if (assetType === "hexToken") {
         if (asset.derivedFrom !== record.assets?.token?.assetPath) errors.push(`${assetPath}.derivedFrom must reference the transparent token`);
-        if (asset.derivationStyleId !== "doa-flat-top-hex-v2") errors.push(`${assetPath}.derivationStyleId must be doa-flat-top-hex-v2`);
+        if (asset.derivationStyleId !== "doa-flat-top-hex-v3") errors.push(`${assetPath}.derivationStyleId must be doa-flat-top-hex-v3`);
         if (asset.sourcePromptSha256 !== record.assets?.token?.promptSha256) errors.push(`${assetPath}.sourcePromptSha256 must match the token prompt hash`);
       } else {
         if (typeof asset.prompt !== "string" || asset.prompt.length === 0) errors.push(`${assetPath}.prompt must be non-empty`);

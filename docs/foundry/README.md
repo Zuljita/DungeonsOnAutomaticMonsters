@@ -66,9 +66,32 @@ facing down, so its facing indicator (and GURPS facing) pointed at the
 creature's back. Each prototype token sets `texture.scaleX` and
 `texture.scaleY` to -1. Mirroring both axes turns the art 180 degrees, because
 Foundry's texture data has no rotation field. Token Config shows both mirror
-boxes ticked; that is intended. Actors imported before 0.7.2 keep the old
-orientation until they are re-imported from the compendium, or until both
-mirror boxes are ticked by hand.
+boxes ticked; that is intended.
+
+The mirror alone is not enough. **GURPS Token Shape and Movement**
+(`gurps-gridless`), with its hex-grid movement setting on, replaces any negative
+texture scale with a positive one whenever a token is created, updated or drawn,
+and actors imported before 0.7.2 never had the mirror. So
+`scripts/facing-bar.js` makes the same turn on the drawn token when neither axis
+is mirrored. It covers tokens already on a scene, changes no token data, and
+needs no re-import. It applies only to the published hex-token URLs, so
+replacement art is left alone. The world setting "Turn DOA hex art to face
+Foundry's front" (on by default) switches it off.
+
+A token mirrored on one axis only is left as it is.
+
+## Token size
+
+The art is a regular flat-top hexagon (style `doa-flat-top-hex-v3`) in a square
+image, touching the left and right margins with clear space above and below.
+Prototype tokens set `texture.fit` to `width`, so the art fills a flat-top cell
+corner to corner. `gurps-gridless` sizes a `width`-fitted image the same way.
+
+Style v2 drew the hex as tall as it was wide. v3 replaced it at the same URLs, so
+tokens already imported pick up the new shape by themselves. In Foundry without
+`gurps-gridless`, a one-hex token imported earlier still has the default
+`contain` fit and draws 13% small; re-import the actor, or set the token's image
+fit to width.
 
 ## Facing bar
 
@@ -83,8 +106,8 @@ turns and mirrors with the token.
 - **Token HUD button** (grip-lines icon) overrides it for one token; the choice
   is stored as `flags.dungeons-on-automatic-monsters.facingBar` on the token.
 - It draws only on tokens whose actor carries this module's `monsterId` and
-  `hexStyle: "doa-flat-top-hex-v2"` flags (actors imported before that flag
-  existed count as that style) and whose loaded texture is the
+  `hexStyle: "doa-flat-top-hex-v3"` flags (v2 and unflagged actors count too:
+  their art URL now serves v3) and whose loaded texture is the
   published 1254 px square. Swapped art gets no bar rather than a misplaced one.
   A token whose image fails to load (for example, art blocked by CORS) gets none
   either.

@@ -35,7 +35,8 @@ export const PACK_NAME = "doa-monsters";
 // template.json, not on anyone having opened a sheet.
 export const FOUNDRY_COMPATIBILITY = { minimum: "13", verified: "13" };
 export const FOUNDRY_BASE_URL = "https://assets.dungeonsonautomatic.com/monsters/enraged-eggplant/foundry";
-// Client script shipped in the module: the optional facing bar on hex tokens.
+// Client script shipped in the module: turns hex tokens to face Foundry's front
+// and draws the optional facing bar.
 // Source lives at FACING_BAR_SOURCE; the build copies it to FACING_BAR_PATH.
 export const FACING_BAR_PATH = "scripts/facing-bar.js";
 export const FACING_BAR_SOURCE = new URL("./foundry/facing-bar.js", import.meta.url);
@@ -295,8 +296,14 @@ export function foundryActor(monster, packageVersion) {
       // DOA art faces the top of the image; Foundry treats rotation 0 as
       // facing the bottom, so its facing indicator pointed at the back. Both
       // mirror flags together turn the art 180 degrees (TextureData has no
-      // rotation field), putting the front where Foundry expects it.
-      texture: { src: monster.art?.hexToken?.url ?? "", scaleX: -1, scaleY: -1 },
+      // rotation field), putting the front where Foundry expects it. Some
+      // modules discard the mirror; facing-bar.js then makes the same turn on
+      // the drawn token.
+      //
+      // A regular flat-top hex is wider than tall, so its square image has to
+      // span the cell's width. Foundry's default, "contain", would fit it to
+      // the cell's shorter height and draw a one-hex token 13% small.
+      texture: { src: monster.art?.hexToken?.url ?? "", fit: "width", scaleX: -1, scaleY: -1 },
       width: gridSize,
       height: gridSize,
       disposition: -1,
@@ -446,6 +453,9 @@ export function validateFoundryModule(module, pkg) {
     assertHttpsUrl(actor.prototypeToken?.texture?.src, `${label}: token texture`, errors);
     if (actor.prototypeToken?.texture?.scaleX !== -1 || actor.prototypeToken?.texture?.scaleY !== -1) {
       errors.push(`${label}: token texture is not turned to face Foundry's rotation 0 (down)`);
+    }
+    if (actor.prototypeToken?.texture?.fit !== "width") {
+      errors.push(`${label}: token texture is not fitted to the hex cell's width`);
     }
     if (actor.flags?.[MODULE_ID]?.hexStyle !== (monster.art?.hexToken?.derivationStyleId ?? null)) {
       errors.push(`${label}: hexStyle flag does not record the hex token's derivation style`);

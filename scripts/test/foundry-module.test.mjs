@@ -82,6 +82,8 @@ test("actors map the published art: portrait on the sheet, hex token on the toke
   // Foundry faces rotation 0 down; DOA art faces up, so the texture is turned.
   assert.equal(actor.prototypeToken.texture.scaleX, -1);
   assert.equal(actor.prototypeToken.texture.scaleY, -1);
+  // The hex is wider than tall: it has to span the cell's width, not its height.
+  assert.equal(actor.prototypeToken.texture.fit, "width");
   assert.equal(actor.prototypeToken.width, tokenGridSize(monster.size));
   assert.equal(actor.prototypeToken.width, actor.prototypeToken.height);
 });

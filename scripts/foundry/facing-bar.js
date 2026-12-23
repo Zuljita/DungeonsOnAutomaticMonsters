@@ -1,6 +1,17 @@
 // SPDX-License-Identifier: MIT
 //
-// Optional red facing bar for DOA hex tokens in Foundry VTT.
+// Facing for DOA hex tokens in Foundry VTT: turns the art to face Foundry's
+// front, and draws an optional red facing bar on the back hexside.
+//
+// Turning the art. DOA art faces the top of the image; Foundry's rotation 0
+// faces down. The compendium mirrors both texture axes to turn the art 180
+// degrees, but that does not survive every table: GURPS Token Shape and
+// Movement (gurps-gridless) replaces any negative texture scale with a positive
+// one whenever a token is created, updated or drawn, and actors imported before
+// 0.7.2 never had the mirror. So the turn is also made here, on the drawn mesh,
+// for any token whose texture is not mirrored. Token data is never changed.
+//
+// The bar.
 //
 // Shipped inside the compendium module (module.json "esmodules"). The published
 // hex tokens carry no facing mark, so the bar is drawn here instead: on the
@@ -8,22 +19,27 @@
 // unless asked for: a Token HUD button turns it on for a single token, and a
 // world setting turns it on for every DOA token.
 //
-// The geometry mirrors build-hex-token.py (style doa-flat-top-hex-v2) and the
+// The geometry mirrors build-hex-token.py (style doa-flat-top-hex-v3) and the
 // site's assets/js/hex-facing.js, so the bar lands exactly where the site's
 // download burns it in. The audit in art/enraged-eggplant/facing-audit.json
 // establishes that every creature with a discernible front faces the top of
 // its token, so the back is always the bottom hexside.
 //
 // Only tokens whose actor came from this module, whose recorded hex style is
-// the one ported here, and whose loaded texture is the published 1254 px
+// one ported here, and whose loaded texture is the published 1254 px
 // square get a bar. A token with different art gets no bar rather than a
 // misplaced one.
 
 export const MODULE_ID = "dungeons-on-automatic-monsters";
-export const STYLE_ID = "doa-flat-top-hex-v2";
+export const STYLE_ID = "doa-flat-top-hex-v3";
+// v3 art was published at the v2 URLs, so an actor imported as v2 loads v3 art.
+const PORTED_STYLES = new Set(["doa-flat-top-hex-v2", STYLE_ID]);
 export const TOKEN_SIZE = 1254;
 export const BAR_COLOR = 0xd30000;
+// Published hex tokens only: a GM's replacement art faces whichever way it faces.
+const PUBLISHED_HEX_ART = /^https:\/\/assets\.dungeonsonautomatic\.com\/monsters\/[^/]+\/hex-tokens\//;
 const SETTING = "facingBar";
+const TURN_SETTING = "turnArt";
 const FLAG = "facingBar";
 const CHILD_NAME = "doaFacingBar";
 
@@ -32,13 +48,15 @@ const CHILD_NAME = "doaFacingBar";
 export function hexPoints(size) {
   const margin = Math.max(20, Math.round(size * 0.035));
   const right = size - margin - 1;
-  const bottom = size - margin - 1;
-  const quarter = Math.round(size * 0.25);
+  const width = right - margin;
+  const top = Math.round((size - 1) / 2 - width * Math.sqrt(3) / 4);
+  const bottom = size - top - 1;
+  const quarter = Math.round(margin + width / 4);
   const threeQuarters = size - quarter - 1;
   const middle = Math.floor(size / 2);
   return [
-    [quarter, margin],
-    [threeQuarters, margin],
+    [quarter, top],
+    [threeQuarters, top],
     [right, middle],
     [threeQuarters, bottom],
     [quarter, bottom],
@@ -66,9 +84,25 @@ function isDoaHexToken(token) {
   const flags = token.actor?.flags?.[MODULE_ID];
   // Actors imported before the hexStyle flag existed carry none; every hex
   // token published up to then was doa-flat-top-hex-v2, so absence means that.
-  if (!flags?.monsterId || (flags.hexStyle ?? STYLE_ID) !== STYLE_ID) return false;
+  if (!flags?.monsterId || !PORTED_STYLES.has(flags.hexStyle ?? STYLE_ID)) return false;
   const texture = token.mesh?.texture;
   return Boolean(texture?.valid && texture.width === TOKEN_SIZE && texture.height === TOKEN_SIZE);
+}
+
+// Runs after every Foundry refresh, which may have reset the mesh scale, the
+// anchor, both or neither, so everything is derived from the document and a
+// repeat call changes nothing. The anchor is a point on the image: turning the
+// image about it needs the opposite point, or a multi-hex creature whose anchor
+// sits on its head hex would swing round to lie in front of that hex.
+function turnArt(token) {
+  const { mesh, document } = token;
+  const { src, scaleX, scaleY, anchorX, anchorY } = document.texture;
+  // Mirrored on both axes is already turned; on one axis, someone chose that.
+  if (!(scaleX > 0 && scaleY > 0)) return;
+  if (!isDoaHexToken(token) || !PUBLISHED_HEX_ART.test(src ?? "")) return;
+  if (!game.settings.get(MODULE_ID, TURN_SETTING)) return;
+  mesh.scale.set(-Math.abs(mesh.scale.x), -Math.abs(mesh.scale.y));
+  mesh.anchor.set(1 - anchorX, 1 - anchorY);
 }
 
 function wantsBar(token) {
@@ -117,8 +151,19 @@ function updateBar(token) {
   graphics.alpha = mesh.alpha;
 }
 
+function refreshToken(token) {
+  if (!token || token.destroyed || !token.mesh) return;
+  turnArt(token);
+  updateBar(token);
+}
+
 function refreshAll() {
   for (const token of globalThis.canvas?.tokens?.placeables ?? []) updateBar(token);
+}
+
+// Has Foundry set every mesh from its document again, then our hook runs.
+function redrawAll() {
+  for (const token of globalThis.canvas?.tokens?.placeables ?? []) token.renderFlags.set({ refreshMesh: true });
 }
 
 function addHudButton(hud, html) {
@@ -145,6 +190,16 @@ function addHudButton(hud, html) {
 
 if (typeof globalThis.Hooks !== "undefined") {
   Hooks.once("init", () => {
+    game.settings.register(MODULE_ID, TURN_SETTING, {
+      name: "Turn DOA hex art to face Foundry's front",
+      hint: "Dungeons on Automatic hex art faces the top of the image, but Foundry and GURPS facing "
+        + "modules treat an unrotated token as facing down. Turn this off if your creatures face backwards.",
+      scope: "world",
+      config: true,
+      type: Boolean,
+      default: true,
+      onChange: redrawAll,
+    });
     game.settings.register(MODULE_ID, SETTING, {
       name: "Facing bar on DOA hex tokens",
       hint: "Draw a red bar on the back hexside of Dungeons on Automatic hex tokens. "
@@ -159,7 +214,7 @@ if (typeof globalThis.Hooks !== "undefined") {
       onChange: refreshAll,
     });
   });
-  Hooks.on("refreshToken", token => updateBar(token));
+  Hooks.on("refreshToken", refreshToken);
   Hooks.on("updateToken", (document, changes) => {
     if (foundry.utils.hasProperty(changes, `flags.${MODULE_ID}`)) updateBar(document.object);
   });

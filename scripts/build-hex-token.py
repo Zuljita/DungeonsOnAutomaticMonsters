@@ -4,20 +4,32 @@
 from __future__ import annotations
 
 import argparse
+import math
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from PIL import Image, ImageChops, ImageDraw, ImageFilter
 
 
-STYLE_ID = "doa-flat-top-hex-v2"
+# v3: a regular hexagon. v2 drew it as tall as it was wide, so its corners were
+# not 120 degrees and it matched no hex grid.
+STYLE_ID = "doa-flat-top-hex-v3"
 
 
 def hex_points(size: int, margin: int) -> list[tuple[int, int]]:
+    """A regular flat-top hexagon, corner to corner across the canvas less the margin.
+
+    It is sqrt(3)/2 as tall as it is wide, so the square canvas keeps clear space
+    above and below it. Ported to scripts/foundry/facing-bar.js and the site's
+    assets/js/hex-facing.js; a change here needs a new STYLE_ID and both ports.
+    """
+
     left = margin
     right = size - margin - 1
-    top = margin
-    bottom = size - margin - 1
-    quarter = round(size * 0.25)
+    width = right - left
+    top = round((size - 1) / 2 - width * math.sqrt(3) / 4)
+    bottom = size - top - 1
+    quarter = round(left + width / 4)
     three_quarters = size - quarter - 1
     middle = size // 2
     return [
@@ -145,8 +157,8 @@ def main() -> None:
         return
     if args.input_dir and args.output_dir and not args.input and not args.out:
         sources = sorted(args.input_dir.glob("*.png"))
-        for source in sources:
-            render(source, args.output_dir / source.name)
+        with ProcessPoolExecutor() as pool:
+            list(pool.map(render, sources, [args.output_dir / source.name for source in sources]))
         print(f"Built {len(sources)} hex tokens in {args.output_dir} ({STYLE_ID}).")
         return
     parser.error("use either --input/--out or --input-dir/--output-dir")
